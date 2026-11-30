@@ -91,6 +91,7 @@
 | 2026-11-27 13:00 | 78.09% | 84.85% | 1233 | 346 | 282 | 3 hours 4 minutes | −0.06pt |
 | 2026-11-28 12:29 | 78.09% | 84.85% | 1233 | 346 | 282 | 2 hours 51 minutes | −0.00pt |
 | 2026-11-29 10:57 | 78.09% | 84.85% | 1233 | 346 | 282 | 3 hours 1 minute | −0.00pt |
+| 2026-11-30 11:48 | 78.15% | 84.85% | 1234 | 345 | 282 | 3 hours 7 minutes | +0.06pt |
 
 ## 最新一晚：存活变异体在哪（按目录，前 15）
 
@@ -103,8 +104,8 @@
 | tests/e2e | 25 | CONDITIONALS_NEGATION ×19, ARITHMETIC_BASE ×4, CONDITIONALS_BOUNDARY ×1 |
 | internal/product | 23 | CONDITIONALS_NEGATION ×14, CONDITIONALS_BOUNDARY ×8, ARITHMETIC_BASE ×1 |
 | internal/user | 19 | CONDITIONALS_BOUNDARY ×13, CONDITIONALS_NEGATION ×4, ARITHMETIC_BASE ×2 |
-| internal/application/order | 14 | CONDITIONALS_NEGATION ×9, CONDITIONALS_BOUNDARY ×5 |
 | internal/storage | 14 | CONDITIONALS_BOUNDARY ×11, CONDITIONALS_NEGATION ×3 |
+| internal/application/order | 13 | CONDITIONALS_NEGATION ×8, CONDITIONALS_BOUNDARY ×5 |
 | internal/middleware | 9 | CONDITIONALS_BOUNDARY ×5, CONDITIONALS_NEGATION ×4 |
 | internal/application/points | 7 | CONDITIONALS_NEGATION ×4, CONDITIONALS_BOUNDARY ×3 |
 | internal/coupon | 7 | CONDITIONALS_BOUNDARY ×5, CONDITIONALS_NEGATION ×2 |
@@ -116,7 +117,7 @@
 
 | 算子 | Lived |
 |---|---|
-| CONDITIONALS_NEGATION | 193 |
+| CONDITIONALS_NEGATION | 192 |
 | CONDITIONALS_BOUNDARY | 116 |
 | ARITHMETIC_BASE | 33 |
 | INVERT_NEGATIVES | 3 |
