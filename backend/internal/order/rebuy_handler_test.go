@@ -3,12 +3,15 @@ package order
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"shop-mall/backend/internal/cart"
 	"shop-mall/backend/internal/middleware"
+	"shop-mall/backend/internal/payment"
+	platformhttp "shop-mall/backend/internal/platform/http"
 	"shop-mall/backend/internal/platform/uid"
 	"shop-mall/backend/internal/product"
 
@@ -118,5 +121,90 @@ func TestRebuyOrderHandlerMapsOwnershipAndBadID(t *testing.T) {
 	router.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("invalid order id status = %d, want 400", rec.Code)
+	}
+}
+
+func TestRebuyOrderHandlerRequiresBuyerIdentity(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	handler := &OrderHandler{rebuy: rebuyHandlerStub{}}
+	router.POST("/api/v1/orders/:orderId/rebuy", handler.RebuyOrder)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/orders/"+uid.New().String()+"/rebuy", nil)
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestMapRebuyError(t *testing.T) {
+	cases := []struct {
+		name   string
+		err    error
+		status int
+		code   int
+	}{
+		{name: "missing order", err: ErrOrderNotFound, status: http.StatusNotFound, code: platformhttp.CodeNotFound},
+		{name: "quantity overflow", err: cart.ErrQuantityOverflow, status: http.StatusUnprocessableEntity, code: platformhttp.CodeBusiness},
+		{name: "unknown error", err: errors.New("boom"), status: http.StatusInternalServerError, code: platformhttp.CodeInternal},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			status, code := mapRebuyError(tc.err)
+			if status != tc.status || code != tc.code {
+				t.Fatalf("mapRebuyError(%v) = %d,%d want %d,%d", tc.err, status, code, tc.status, tc.code)
+			}
+		})
+	}
+}
+
+type rebuyNoopCreator struct{}
+
+func (rebuyNoopCreator) Execute(context.Context, uid.ID, string, OrderRequest) (Order, error) {
+	return Order{}, nil
+}
+
+type rebuyNoopRefund struct{}
+
+func (rebuyNoopRefund) Request(context.Context, uid.ID, uid.ID, string) (Order, error) {
+	return Order{}, nil
+}
+
+func (rebuyNoopRefund) Approve(context.Context, uid.ID, uid.ID) (Order, error) {
+	return Order{}, nil
+}
+
+func (rebuyNoopRefund) Reject(context.Context, uid.ID, uid.ID, string) (Order, error) {
+	return Order{}, nil
+}
+
+type rebuyNoopFulfillment struct{}
+
+func (rebuyNoopFulfillment) Ship(context.Context, uid.ID, uid.ID) (Order, error) {
+	return Order{}, nil
+}
+
+func (rebuyNoopFulfillment) Confirm(context.Context, uid.ID, uid.ID) (Order, error) {
+	return Order{}, nil
+}
+
+type rebuyNoopPoints struct{}
+
+func (rebuyNoopPoints) Execute(context.Context, uid.ID, string, PointsAdjustment) (payment.LedgerEntry, error) {
+	return payment.LedgerEntry{}, nil
+}
+
+func TestNewOrderHandlerRequiresRebuyUsecase(t *testing.T) {
+	_, err := NewOrderHandler(OrderHandlerDeps{
+		Service:     &OrderService{},
+		Create:      rebuyNoopCreator{},
+		Refund:      rebuyNoopRefund{},
+		Fulfillment: rebuyNoopFulfillment{},
+		Points:      rebuyNoopPoints{},
+	})
+	if err == nil {
+		t.Fatal("NewOrderHandler() error = nil, want error")
 	}
 }
