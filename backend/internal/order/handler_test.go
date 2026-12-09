@@ -39,6 +39,12 @@ type orderHandlerFixture struct {
 	service *order.OrderService
 }
 
+type fixtureRebuyer struct{}
+
+func (fixtureRebuyer) Execute(context.Context, uid.ID, uid.ID) (order.RebuyResult, error) {
+	return order.RebuyResult{}, nil
+}
+
 func orderTestBuyerSigner(t *testing.T) *tokens.Signer {
 	t.Helper()
 	signer, err := tokens.NewSigner(config.JWTConfig{
@@ -132,7 +138,7 @@ func newOrderHandlerFixture(t *testing.T) *orderHandlerFixture {
 	}
 	handler, err := order.NewOrderHandler(order.OrderHandlerDeps{
 		Service: service, Create: usecase, Refund: refundUsecase,
-		Fulfillment: fulfillmentUsecase, Points: adjuster,
+		Fulfillment: fulfillmentUsecase, Rebuy: fixtureRebuyer{}, Points: adjuster,
 		PublicBaseURL: "https://api.shop-mall.invalid", Logger: logger,
 	})
 	if err != nil {

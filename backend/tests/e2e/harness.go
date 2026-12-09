@@ -418,6 +418,12 @@ func NewHarness(t *testing.T, db *gorm.DB) *Harness {
 	if err != nil {
 		t.Fatalf("fulfillment usecase: %v", err)
 	}
+	rebuyUsecase, err := apporder.NewRebuyUsecase(apporder.RebuyUsecaseDeps{
+		Orders: orderRepo, Products: productRepo, Cart: cartService,
+	})
+	if err != nil {
+		t.Fatalf("rebuy usecase: %v", err)
+	}
 	orderService, err := order.NewOrderService(order.OrderServiceDeps{
 		Repo: orderRepo, Ledger: paymentRepo,
 	})
@@ -426,7 +432,7 @@ func NewHarness(t *testing.T, db *gorm.DB) *Harness {
 	}
 	orderHandler, err := order.NewOrderHandler(order.OrderHandlerDeps{
 		Service: orderService, Create: orderUsecase, Refund: refundUsecase,
-		Fulfillment: fulfillmentUsecase, Points: adjustPointsUsecase,
+		Fulfillment: fulfillmentUsecase, Rebuy: rebuyUsecase, Points: adjustPointsUsecase,
 		PublicBaseURL: publicBaseURL, Logger: logger,
 	})
 	if err != nil {

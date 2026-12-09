@@ -37,6 +37,7 @@ func RegisterBuyerRoutes(group *gin.RouterGroup, deps BuyerRouteDeps) {
 	protected.GET("/orders/:orderId", deps.Handler.GetOrder)
 	protected.POST("/orders/:orderId/refund", deps.Handler.RequestRefund)
 	protected.POST("/orders/:orderId/confirm", deps.Handler.ConfirmOrder)
+	protected.POST("/orders/:orderId/rebuy", deps.Handler.RebuyOrder)
 	protected.GET("/points/ledger", deps.Handler.ListPointsLedger)
 }
 

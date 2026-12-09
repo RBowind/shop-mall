@@ -118,6 +118,30 @@ type Order struct {
 	Items              []OrderItem
 }
 
+// RebuySkipReason explains why one order item was not added back to the cart.
+type RebuySkipReason string
+
+const (
+	// RebuySkipOffSale marks a product that exists but is no longer on sale.
+	RebuySkipOffSale RebuySkipReason = "off_sale"
+	// RebuySkipProductNotFound marks a product row that no longer exists.
+	RebuySkipProductNotFound RebuySkipReason = "product_not_found"
+)
+
+// RebuySkippedItem is one order item that rebuy did not add to the cart.
+type RebuySkippedItem struct {
+	ProductID uid.ID
+	Reason    RebuySkipReason
+}
+
+// RebuyResult is the rebuy outcome: the accumulated cart rows and the skipped
+// order items.
+type RebuyResult struct {
+	OrderID uid.ID
+	Added   []cart.CartItemView
+	Skipped []RebuySkippedItem
+}
+
 // ToOrder projects a database order row (with its Items preloaded) into the
 // domain projection.
 func ToOrder(row *database.Order) Order {

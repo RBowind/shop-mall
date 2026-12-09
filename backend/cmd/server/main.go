@@ -365,6 +365,14 @@ func buildRouter(cfg config.Config, db *gorm.DB, logger *slog.Logger, appMetrics
 	if err != nil {
 		return nil, nil, fmt.Errorf("fulfillment usecase: %w", err)
 	}
+	rebuyUsecase, err := apporder.NewRebuyUsecase(apporder.RebuyUsecaseDeps{
+		Orders:   orderRepo,
+		Products: productRepo,
+		Cart:     cartService,
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("rebuy usecase: %w", err)
+	}
 	orderService, err := order.NewOrderService(order.OrderServiceDeps{
 		Repo:   orderRepo,
 		Ledger: paymentRepo,
@@ -377,6 +385,7 @@ func buildRouter(cfg config.Config, db *gorm.DB, logger *slog.Logger, appMetrics
 		Create:        orderUsecase,
 		Refund:        refundUsecase,
 		Fulfillment:   fulfillmentUsecase,
+		Rebuy:         rebuyUsecase,
 		Points:        adjustPointsUsecase,
 		PublicBaseURL: cfg.PublicBaseURL,
 		Logger:        logger,

@@ -152,7 +152,7 @@ func newAdminOrderFixture(t *testing.T) *adminOrderFixture {
 	}
 	handler, err := order.NewOrderHandler(order.OrderHandlerDeps{
 		Service: service, Create: createUsecase, Refund: refundUsecase,
-		Fulfillment: fulfillmentUsecase, Points: adjuster,
+		Fulfillment: fulfillmentUsecase, Rebuy: fixtureRebuyer{}, Points: adjuster,
 		PublicBaseURL: "https://api.shop-mall.invalid", Logger: logger,
 	})
 	if err != nil {

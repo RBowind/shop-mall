@@ -675,6 +675,41 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/v1/orders/{orderId}/rebuy:
+    post:
+      tags: [buyer]
+      operationId: rebuyOrder
+      summary: Add a buyer-owned order's products back to the cart
+      description: |
+        Adds every on-sale order item by its snapshot product_id and quantity through the
+        normal cart merge path, so repeated calls accumulate quantity. Prices are the
+        product's current points price, not the order item snapshot. Products that are
+        off sale or no longer exist are reported in skipped and do not block other items.
+        The order, payment, refund state, and snapshots are not modified.
+      security:
+        - UserBearer: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Rebuy completed.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RebuyResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/v1/points/ledger:
     get:
       tags: [buyer]
@@ -2002,6 +2037,35 @@ components:
         created_at:
           type: string
           format: date-time
+    RebuySkippedItem:
+      type: object
+      required: [product_id, reason]
+      properties:
+        product_id:
+          type: string
+          pattern: '^[1-9][0-9]*$'
+          x-public-int64: true
+          example: '1'
+        reason:
+          type: string
+          enum: [off_sale, product_not_found]
+    RebuyResult:
+      type: object
+      required: [order_id, added, skipped]
+      properties:
+        order_id:
+          type: string
+          pattern: '^[1-9][0-9]*$'
+          x-public-int64: true
+          example: '1'
+        added:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/RebuySkippedItem'
     LedgerEntry:
       type: object
       required: [id, type, delta, balance_after, remark, created_at]
@@ -2607,6 +2671,19 @@ components:
                   type: array
                   items:
                     $ref: '#/components/schemas/Order'
+        message:
+          type: string
+        trace_id:
+          type: string
+    RebuyResponse:
+      type: object
+      required: [code, data, message, trace_id]
+      properties:
+        code:
+          type: integer
+          const: 0
+        data:
+          $ref: '#/components/schemas/RebuyResult'
         message:
           type: string
         trace_id:

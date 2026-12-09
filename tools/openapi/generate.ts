@@ -34,6 +34,8 @@ const publicInt64Pointers = [
   "#/components/schemas/OrderItem/properties/price_snapshot",
   "#/components/schemas/Order/properties/id",
   "#/components/schemas/Order/properties/total_points",
+  "#/components/schemas/RebuyResult/properties/order_id",
+  "#/components/schemas/RebuySkippedItem/properties/product_id",
   "#/components/schemas/LedgerEntry/properties/id",
   "#/components/schemas/LedgerEntry/properties/order_id",
   "#/components/schemas/LedgerEntry/properties/delta",
