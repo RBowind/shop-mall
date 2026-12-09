@@ -94,7 +94,8 @@
           (o.status === 'refund_requested' ? '<span class="muted" style="font-size:12px;">等待审核</span>'
             : o.status === 'paid' ? '<button class="btn btn-ghost btn-sm" onclick="askRefund(\'' + o.no + '\')">申请退款</button><button class="btn btn-secondary btn-sm" onclick="PS.toast(\'原型示意：催发货\')">提醒发货</button>'
             : o.status === 'shipped' ? '<button class="btn btn-primary btn-sm" onclick="confirmRecv(\'' + o.no + '\')">确认收货</button>'
-            : o.status === 'completed' ? '<button class="btn btn-ghost btn-sm" onclick="PS.toast(\'原型示意：售后入口\')">申请售后</button>' : '') +
+            : o.status === 'completed' ? '<button class="btn btn-primary btn-sm" onclick="rebuy(\'' + o.no + '\')">再次购买</button><button class="btn btn-ghost btn-sm" onclick="PS.toast(\'原型示意：售后入口\')">申请售后</button>'
+            : o.status === 'refunded' ? '<button class="btn btn-primary btn-sm" onclick="rebuy(\'' + o.no + '\')">再次购买</button>' : '') +
           '</div></div>' +
           '<div class="oc-detail">' +
           '<div class="tl on"><i></i><span>' + o.created + ' 提交兑换，扣减 ' + PS.fmt(o.points) + ' 积分</span></div>' +
@@ -130,6 +131,16 @@
       }
       document.getElementById('ov').classList.remove('show');
       PS.toast('审核通过，积分已退回'); renderList();
+    };
+    window.rebuy = function (no) {
+      var o = PS.getOrders().find(function (x) { return x.no === no; });
+      var p = o && PS.productById(o.pid);
+      if (!o || !p) { PS.toast('商品已下架，未加入购物车'); return; }
+      var cart = PS.getCart();
+      var hit = cart.find(function (c) { return c.id === p.id; });
+      if (hit) { hit.qty += o.qty; } else { cart.push({ id: p.id, qty: o.qty, selected: true }); }
+      PS.setCart(cart);
+      PS.toast('已加入购物车 ' + o.qty + ' 件');
     };
     window.confirmRecv = function (no) {
       var orders = PS.getOrders();

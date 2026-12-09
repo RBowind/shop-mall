@@ -101,6 +101,21 @@ test("contract-check covers security, transaction, and permission boundaries", (
   assert.match(createOrder.description, /address ID.*address version.*server-side address snapshot/s);
   assert.match(createOrder.description, /selected cart items are deleted in the same database transaction/);
 
+  const rebuyOrder = getOperation("/api/v1/orders/{orderId}/rebuy", "post");
+  assert.equal(rebuyOrder.operationId, "rebuyOrder");
+  assert.equal(rebuyOrder.responses["404"].$ref, "#/components/responses/NotFound");
+  assert.equal(rebuyOrder.responses["200"].content["application/json"].schema.$ref, "#/components/schemas/RebuyResponse");
+  assert.match(rebuyOrder.description, /current points price/);
+  assert.match(rebuyOrder.description, /off sale or no longer exist/);
+  assert.match(rebuyOrder.description, /not modified/);
+
+  const rebuyResult = components.schemas.RebuyResult;
+  assert.deepEqual(rebuyResult.required, ["order_id", "added", "skipped"]);
+  assert.equal(rebuyResult.properties.added.items.$ref, "#/components/schemas/CartItem");
+  assert.equal(rebuyResult.properties.skipped.items.$ref, "#/components/schemas/RebuySkippedItem");
+  const rebuySkipped = components.schemas.RebuySkippedItem;
+  assert.deepEqual(rebuySkipped.properties.reason.enum, ["off_sale", "product_not_found"]);
+
   const getProduct = getOperation("/api/v1/products/{productId}", "get");
   assert.match(getProduct.description, /off_sale.*404/);
   assert.equal(getProduct.responses["404"].$ref, "#/components/responses/NotFound");

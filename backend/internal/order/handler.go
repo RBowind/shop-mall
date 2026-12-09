@@ -13,6 +13,7 @@ import (
 	"shop-mall/backend/internal/platform/uid"
 
 	apppoints "shop-mall/backend/internal/application/points"
+	"shop-mall/backend/internal/cart"
 	"shop-mall/backend/internal/middleware"
 	"shop-mall/backend/internal/payment"
 	platformhttp "shop-mall/backend/internal/platform/http"
@@ -64,6 +65,9 @@ type (
 		Ship(ctx context.Context, adminID, orderID uid.ID) (Order, error)
 		Confirm(ctx context.Context, userID, orderID uid.ID) (Order, error)
 	}
+	orderRebuyer interface {
+		Execute(ctx context.Context, userID, orderID uid.ID) (RebuyResult, error)
+	}
 	pointsAdjuster interface {
 		Execute(ctx context.Context, adminID uid.ID, idempotencyKey string, req PointsAdjustment) (payment.LedgerEntry, error)
 	}
@@ -76,6 +80,7 @@ type OrderHandler struct {
 	create        orderCreator
 	refund        refundGate
 	fulfillment   fulfillmentGate
+	rebuy         orderRebuyer
 	points        pointsAdjuster
 	publicBaseURL string
 	logger        *slog.Logger
@@ -88,6 +93,7 @@ type OrderHandlerDeps struct {
 	Create        orderCreator
 	Refund        refundGate
 	Fulfillment   fulfillmentGate
+	Rebuy         orderRebuyer
 	Points        pointsAdjuster
 	PublicBaseURL string
 	Logger        *slog.Logger
@@ -107,6 +113,9 @@ func NewOrderHandler(deps OrderHandlerDeps) (*OrderHandler, error) {
 	if deps.Fulfillment == nil {
 		return nil, errors.New("order handler: fulfillment usecase is required")
 	}
+	if deps.Rebuy == nil {
+		return nil, errors.New("order handler: rebuy usecase is required")
+	}
 	if deps.Points == nil {
 		return nil, errors.New("order handler: points usecase is required")
 	}
@@ -119,6 +128,7 @@ func NewOrderHandler(deps OrderHandlerDeps) (*OrderHandler, error) {
 		create:        deps.Create,
 		refund:        deps.Refund,
 		fulfillment:   deps.Fulfillment,
+		rebuy:         deps.Rebuy,
 		points:        deps.Points,
 		publicBaseURL: strings.TrimRight(strings.TrimSpace(deps.PublicBaseURL), "/"),
 		logger:        logger,
@@ -362,6 +372,30 @@ func (h *OrderHandler) ConfirmOrder(c *gin.Context) {
 	platformhttp.Success(c, http.StatusOK, toOrderJSON(order, h.publicBaseURL))
 }
 
+// RebuyOrder handles POST /api/v1/orders/{orderId}/rebuy. Only a buyer-owned
+// order is readable; another buyer's order is indistinguishable from a missing
+// one (404). On-sale snapshot products are added through the cart service, and
+// off-sale or missing products are reported in skipped.
+func (h *OrderHandler) RebuyOrder(c *gin.Context) {
+	userID, ok := buyerIDFromGin(c)
+	if !ok {
+		platformhttp.Error(c, http.StatusUnauthorized, platformhttp.CodeUnauthorized, "missing buyer identity")
+		return
+	}
+	orderID, ok := parsePositiveID(c.Param("orderId"))
+	if !ok {
+		platformhttp.Error(c, http.StatusBadRequest, platformhttp.CodeBadRequest, "invalid order id")
+		return
+	}
+	result, err := h.rebuy.Execute(c.Request.Context(), userID, orderID)
+	if err != nil {
+		status, code := mapRebuyError(err)
+		platformhttp.Error(c, status, code, err.Error())
+		return
+	}
+	platformhttp.Success(c, http.StatusOK, toRebuyJSON(result))
+}
+
 // AdminShipOrder handles POST /api/admin/v1/orders/{orderId}/ship. Requires
 // order:ship. Only paid orders transition to shipped.
 func (h *OrderHandler) AdminShipOrder(c *gin.Context) {
@@ -566,6 +600,19 @@ func mapRefundError(err error) (int, int) {
 	}
 }
 
+// mapRebuyError maps a foreign/missing order to 404 and a cart quantity
+// overflow to the add endpoint's business error.
+func mapRebuyError(err error) (int, int) {
+	switch {
+	case errors.Is(err, ErrOrderNotFound):
+		return http.StatusNotFound, platformhttp.CodeNotFound
+	case errors.Is(err, cart.ErrQuantityOverflow):
+		return http.StatusUnprocessableEntity, platformhttp.CodeBusiness
+	default:
+		return http.StatusInternalServerError, platformhttp.CodeInternal
+	}
+}
+
 func parseOrderCreateRequest(req orderCreateRequest) (OrderRequest, error) {
 	if req.AddressID == "" || !publicIDPattern.MatchString(req.AddressID) {
 		return OrderRequest{}, errors.New("invalid address id")
@@ -727,6 +774,17 @@ type orderListData struct {
 	PageSize int         `json:"page_size"`
 }
 
+type rebuySkippedJSON struct {
+	ProductID string `json:"product_id"`
+	Reason    string `json:"reason"`
+}
+
+type rebuyResultJSON struct {
+	OrderID string              `json:"order_id"`
+	Added   []cart.CartItemJSON `json:"added"`
+	Skipped []rebuySkippedJSON  `json:"skipped"`
+}
+
 // ledgerEntryJSON is the contract's LedgerEntry projection.
 type ledgerEntryJSON struct {
 	ID           string  `json:"id"`
@@ -781,6 +839,21 @@ func mapOrderJSON(orders []Order, publicBaseURL string) []orderJSON {
 		out = append(out, toOrderJSON(order, publicBaseURL))
 	}
 	return out
+}
+
+func toRebuyJSON(result RebuyResult) rebuyResultJSON {
+	skipped := make([]rebuySkippedJSON, 0, len(result.Skipped))
+	for _, item := range result.Skipped {
+		skipped = append(skipped, rebuySkippedJSON{
+			ProductID: item.ProductID.String(),
+			Reason:    string(item.Reason),
+		})
+	}
+	return rebuyResultJSON{
+		OrderID: result.OrderID.String(),
+		Added:   cart.MapCartItemJSON(result.Added),
+		Skipped: skipped,
+	}
 }
 
 func toLedgerJSON(entry payment.LedgerEntry) ledgerEntryJSON {

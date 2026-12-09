@@ -55,7 +55,7 @@ func (h *CartHandler) GetCart(c *gin.Context) {
 		h.internalError(c, err)
 		return
 	}
-	platformhttp.Success(c, http.StatusOK, cartListData{List: mapCartItemJSON(items)})
+	platformhttp.Success(c, http.StatusOK, cartListData{List: MapCartItemJSON(items)})
 }
 
 // AddCartItem handles POST /api/v1/cart. The response is 200 per the contract.
@@ -85,7 +85,7 @@ func (h *CartHandler) AddCartItem(c *gin.Context) {
 		platformhttp.Error(c, status, code, err.Error())
 		return
 	}
-	platformhttp.Success(c, http.StatusOK, toCartItemJSON(item))
+	platformhttp.Success(c, http.StatusOK, ToCartItemJSON(item))
 }
 
 // UpdateCartItem handles PATCH /api/v1/cart/{itemId}.
@@ -115,7 +115,7 @@ func (h *CartHandler) UpdateCartItem(c *gin.Context) {
 		platformhttp.Error(c, status, code, err.Error())
 		return
 	}
-	platformhttp.Success(c, http.StatusOK, toCartItemJSON(item))
+	platformhttp.Success(c, http.StatusOK, ToCartItemJSON(item))
 }
 
 // DeleteCartItem handles DELETE /api/v1/cart/{itemId}.
@@ -202,16 +202,16 @@ type cartItemUpdateRequest struct {
 	Quantity *int32 `json:"quantity"`
 }
 
-// cartItemJSON is the contract's CartItem projection.
-type cartItemJSON struct {
+// CartItemJSON is the contract's CartItem projection.
+type CartItemJSON struct {
 	ID        string          `json:"id"`
 	ProductID string          `json:"product_id"`
 	Quantity  int32           `json:"quantity"`
-	Product   cartProductJSON `json:"product"`
+	Product   CartProductJSON `json:"product"`
 }
 
-// cartProductJSON is the contract's Product projection nested in a cart item.
-type cartProductJSON struct {
+// CartProductJSON is the contract's Product projection nested in a cart item.
+type CartProductJSON struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
@@ -222,20 +222,22 @@ type cartProductJSON struct {
 }
 
 type cartListData struct {
-	List []cartItemJSON `json:"list"`
+	List []CartItemJSON `json:"list"`
 }
 
-func toCartItemJSON(view CartItemView) cartItemJSON {
-	return cartItemJSON{
+// ToCartItemJSON serializes one cart item view into the contract projection.
+func ToCartItemJSON(view CartItemView) CartItemJSON {
+	return CartItemJSON{
 		ID:        view.ID.String(),
 		ProductID: view.ProductID.String(),
 		Quantity:  view.Quantity,
-		Product:   toCartProductJSON(view.Product),
+		Product:   ToCartProductJSON(view.Product),
 	}
 }
 
-func toCartProductJSON(view product.ProductView) cartProductJSON {
-	return cartProductJSON{
+// ToCartProductJSON serializes a product view into the cart item projection.
+func ToCartProductJSON(view product.ProductView) CartProductJSON {
+	return CartProductJSON{
 		ID:          view.ID.String(),
 		Name:        view.Name,
 		Description: view.Description,
@@ -246,10 +248,11 @@ func toCartProductJSON(view product.ProductView) cartProductJSON {
 	}
 }
 
-func mapCartItemJSON(views []CartItemView) []cartItemJSON {
-	out := make([]cartItemJSON, 0, len(views))
+// MapCartItemJSON serializes a slice of cart item views.
+func MapCartItemJSON(views []CartItemView) []CartItemJSON {
+	out := make([]CartItemJSON, 0, len(views))
 	for _, view := range views {
-		out = append(out, toCartItemJSON(view))
+		out = append(out, ToCartItemJSON(view))
 	}
 	return out
 }

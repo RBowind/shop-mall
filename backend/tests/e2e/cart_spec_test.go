@@ -1233,8 +1233,8 @@ func TestSpecCartB6_InvalidQuantityRejectedWith4xxAndCartRowUnchanged(t *testing
 //
 // 「不可购」标记的实际字段形态（读实现确认，非发明）：列表行嵌套 product
 // 对象的 status 字符串字段，取值 "on_sale"/"off_sale"
-// （internal/cart/cart_handler.go cartItemJSON.Product →
-// cartProductJSON.Status，行 203-219、234-244；
+// （internal/cart/cart_handler.go CartItemJSON.Product →
+// CartProductJSON.Status，行 203-219、234-244；
 // internal/platform/database/models.go 行 66-69）。
 // internal/cart/service.go 行 32-33 注释明确
 // "Off-sale products stay in the cart; they are reported non-purchasable
@@ -1489,7 +1489,7 @@ func TestSpecCartB7_AdminOffSaleKeepsCartRowMarkedNonPurchasable(t *testing.T) {
 // 该行被标记为不可购（行仍在列表中，标记依据是行内数量与商品当前库存的比对）。
 //
 // 「标记为不可购」的实际可观测面（读实现确认，非发明字段）：列表行投影
-// cartItemJSON/cartProductJSON（internal/cart/cart_handler.go 行 203-219）
+// CartItemJSON/CartProductJSON（internal/cart/cart_handler.go 行 203-219）
 // 没有独立的 purchasable/缺货布尔字段；不可购标记的唯一载体是行自身的
 // quantity 与嵌套 product.stock 的实时取值——service.List
 // （internal/cart/service.go 行 140-156）每次拉取都 Preload("Product") 实时

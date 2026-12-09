@@ -346,6 +346,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{orderId}/rebuy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a buyer-owned order's products back to the cart
+         * @description Adds every on-sale order item by its snapshot product_id and quantity through the
+         *     normal cart merge path, so repeated calls accumulate quantity. Prices are the
+         *     product's current points price, not the order item snapshot. Products that are
+         *     off sale or no longer exist are reported in skipped and do not block other items.
+         *     The order, payment, refund state, and snapshots are not modified.
+         */
+        post: operations["rebuyOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/points/ledger": {
         parameters: {
             query?: never;
@@ -887,6 +911,18 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        RebuySkippedItem: {
+            /** @example 1 */
+            product_id: string;
+            /** @enum {string} */
+            reason: "off_sale" | "product_not_found";
+        };
+        RebuyResult: {
+            /** @example 1 */
+            order_id: string;
+            added: components["schemas"]["CartItem"][];
+            skipped: components["schemas"]["RebuySkippedItem"][];
+        };
         LedgerEntry: {
             /** @example 1 */
             id: string;
@@ -1154,6 +1190,13 @@ export interface components {
             data: components["schemas"]["PageMeta"] & {
                 list?: components["schemas"]["Order"][];
             };
+            message: string;
+            trace_id: string;
+        };
+        RebuyResponse: {
+            /** @constant */
+            code: 0;
+            data: components["schemas"]["RebuyResult"];
             message: string;
             trace_id: string;
         };
@@ -2068,6 +2111,34 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    rebuyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rebuy completed. */
+            200: {
+                headers: {
+                    "X-Trace-Id": components["headers"]["TraceId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebuyResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["BusinessError"];
             500: components["responses"]["InternalServerError"];
         };
     };
